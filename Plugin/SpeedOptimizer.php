@@ -220,23 +220,8 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
 
                 if(stripos($match[0], ' data-src="') !== false) return $match[0];
                 if(stripos($match[0], ' loading="lazy"') !== false) return $match[0];
-                if(stripos($match[0], ' class="') !== false){
-                    if( $this->isExclude($match[1]) ) return $match[0];
-                    $lazy = str_replace(' class="', ' class="lazyload ', (string) $match[0]); 
-                    if(stripos($match[1], 'background-image') !== false){
-                        $lazy = str_replace('<img ', '<source ', $lazy); 
-                    }
-                }else {
-                    $lazy = str_replace('<img ', '<img class="lazyload" ', (string) $match[0]);
-                    if(stripos($match[1], 'background-image') !== false){
-                        $lazy = str_replace('<img ', '<source ', $lazy); 
-                    }
-                }
 
-                /* break if exist data-src */
-                // if(strpos($lazy, ' data-src="')) return $lazy;
-
-                return str_replace(' src="', ' src="' .$placeholder. '" data-src="', (string) $lazy);
+                return str_replace(' src="', ' loading="lazy" src="', (string) $match[0]);
             },
             $content
         );        
