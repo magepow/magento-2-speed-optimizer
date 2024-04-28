@@ -337,8 +337,8 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
         preg_match_all('#\<pre.*\>.*\<\/pre\>#Uis', (string) $minHtml, $foundPre);
 
         // replacing both with <textarea>$index</textarea> / <pre>$index</pre>
-        $minHtml = str_replace($foundTxt[0], array_map(function($el){ return '<textarea>'.$el.'</textarea>'; }, array_keys($foundTxt[0])), $minHtml);
-        $minHtml = str_replace($foundPre[0], array_map(function($el){ return '<pre>'.$el.'</pre>'; }, array_keys($foundPre[0])), $minHtml);
+        $minHtml = str_replace($foundTxt[0], array_map(function($el){ return '<textarea>'.$el.'</textarea>'; }, array_keys($foundTxt[0])), (string) $minHtml);
+        $minHtml = str_replace($foundPre[0], array_map(function($el){ return '<pre>'.$el.'</pre>'; }, array_keys($foundPre[0])), (string) $minHtml);
 
         $search = array(
             '/\>[^\S ]+/s',     // strip whitespaces after tags, except space
