@@ -306,7 +306,7 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
                 if (!$deferJs) return '<script>' . $scriptId . '</script>';
                 return '';
             },
-            $content
+            (string) $content
         );
 
         return $content;
