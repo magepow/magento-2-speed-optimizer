@@ -67,6 +67,7 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
     {
         if( !$this->helper->getConfigModule('general/enabled') ) return;
         if( $this->request->getFullActionName() == 'checkout_index_index') return;
+        if( $this->request->getFullActionName() == 'onestepcheckout_index_index') return;
         
         if($this->request->isXmlHttpRequest()){
             /* request is ajax */
@@ -272,7 +273,7 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
             function($match) use ($insert) {
                 return $match[0] . $insert;
             },
-            $content
+            (string) $content
         );      
     }
 
