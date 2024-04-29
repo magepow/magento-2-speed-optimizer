@@ -66,6 +66,7 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
     public function beforeSendResponse(Http $response)
     {
         if( !$this->helper->getConfigModule('general/enabled') ) return;
+        if( $this->request->getFullActionName() == 'checkout_index_index') return;
         
         if($this->request->isXmlHttpRequest()){
             /* request is ajax */
@@ -157,10 +158,10 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
 
     public function addLazyload( $content, $placeholder=false, $start=0 )
     {
-        if($start && !is_numeric($start)) $start = strpos($content, $start);
+        if($start && !is_numeric($start)) $start = strpos( (string)$content, $start);
         $html = '';
         if( $start ){
-            $page = str_split($content, $start);
+            $page = str_split( (string)$content, $start);
             $isFirst = true;
  
             foreach ($page as $key => $pg) {
@@ -196,7 +197,7 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
                     return $this->addLazyloadImage($match[0], $holder);
                 }
             ],
-            $content
+            (string) $content
         );
 
         if($addJs) $content = $this->addLazyLoadJs($content);
@@ -399,7 +400,7 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
 
         if($style){
             $style = '<style type="text/css">' . $style . '</style>';
-            $content = str_ireplace('</head>', $style . $preload . '</head>', $content);
+            $content = str_ireplace('</head>', $style . $preload . '</head>', (string) $content);
         }
 
         return $content;
@@ -465,7 +466,7 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
                 $newHtml = trim($newHtml, ' ');
                 return $newHtml ? $newHtml : $match[0];
             },
-            $html
+            (string) $html
         );
 
         return $content ? $content : $html;
