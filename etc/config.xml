@@ -22,32 +22,6 @@
                 <minify_html>1</minify_html>
                 <minify_js>1</minify_js>
                 <defer_js>0</defer_js>
-                <body_includes><![CDATA[
-                    <script type="text/javascript"> 
-                        require(["jquery", "magepow/lazyload", "domReady!"], function($, lazyload){
-                        var imgLazy = $('.lazyload').not(".loaded"); 
-                        imgLazy.lazyload(); 
-                        imgLazy.on('load',function(){
-                            var img = $(this);
-                            if(img.hasClass( "loaded" )) return;
-                            if(img.attr('src') == img.data('src')){img.addClass('loaded');}
-                            else {img.lazyload();}
-                            if($.equalheight) $.fn.equalheight();
-                        });
-                        $('body').on('contentUpdated', function () {
-                            var lazy = $(this).find("img.lazyload").not(".loaded").lazyload();
-                            lazy.on('load',function(){
-                                var img = $(this);
-                                if(img.hasClass( "loaded" )) return;
-                                if(img.attr('src') == img.data('src')){img.addClass('loaded');}
-                                else {img.lazyload();}
-                                if($.equalheight) $.fn.equalheight();
-                            });
-                        });
-                        $('body').removeClass('loading_body');
-                        }); 
-                    </script>]]>
-                </body_includes>
             </general>
         </magepow_speedoptimizer>    
     </default>

@@ -1,0 +1,31 @@
+<?php $scriptString = <<<script
+	require([
+	    'jquery',
+	    'magepow/lazyload',
+	    'domReady!'
+	    ], function ($, lazyload) {
+		"use strict";
+		var imgLazy = $('.lazyload').not(".loaded"); 
+	    imgLazy.lazyload(); 
+	    imgLazy.on('load',function(){
+	        var img = $(this);
+	        if(img.hasClass( "loaded" )) return;
+	        if(img.attr('src') == img.data('src')){img.addClass('loaded');}
+	        else {img.lazyload();}
+	        if($.equalheight) $.fn.equalheight();
+	    });
+	    $('body').on('contentUpdated', function () {
+	        var lazy = $(this).find("img.lazyload").not(".loaded").lazyload();
+	        lazy.on('load',function(){
+	            var img = $(this);
+	            if(img.hasClass( "loaded" )) return;
+	            if(img.attr('src') == img.data('src')){img.addClass('loaded');}
+	            else {img.lazyload();}
+	            if($.equalheight) $.fn.equalheight();
+	        });
+	    });
+	    $('body').removeClass('loading_body');
+	});
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false); ?>a
