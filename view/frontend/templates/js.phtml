@@ -3,29 +3,30 @@
 	    'jquery',
 	    'magepow/lazyload',
 	    'domReady!'
-	    ], function ($, lazyload) {
+	    ], function ($, LazyLoad) {
 		"use strict";
-		var imgLazy = $('.lazyload').not(".loaded"); 
-	    imgLazy.lazyload(); 
-	    imgLazy.on('load',function(){
-	        var img = $(this);
-	        if(img.hasClass( "loaded" )) return;
-	        if(img.attr('src') == img.data('src')){img.addClass('loaded');}
-	        else {img.lazyload();}
-	        if($.equalheight) $.fn.equalheight();
+		document.body.querySelectorAll('.lazyload:not(.loaded)').forEach(img => {
+			img.addEventListener("load", (event) => {
+		        if(img.classList.contains( "loaded" )) return;
+		        if(img.getAttribute('src') == img.dataset.src){img.classList.add('loaded');}
+		        else {new LazyLoad(img);}
+		        if($.equalheight) $.fn.equalheight();				
+			});
+			new LazyLoad(img);
+		});
+	    document.body.addEventListener('contentUpdated', function () {
+		    document.body.querySelectorAll('.lazyload:not(.loaded)').forEach(img => {
+				img.addEventListener("load", (event) => {
+			        if(img.classList.contains( "loaded" )) return;
+			        if(img.getAttribute('src') == img.dataset.src){img.classList.add('loaded');}
+			        else {new LazyLoad(img);}
+			        if($.equalheight) $.fn.equalheight();				
+				});
+				new LazyLoad(img);
+			});
 	    });
-	    $('body').on('contentUpdated', function () {
-	        var lazy = $(this).find("img.lazyload").not(".loaded").lazyload();
-	        lazy.on('load',function(){
-	            var img = $(this);
-	            if(img.hasClass( "loaded" )) return;
-	            if(img.attr('src') == img.data('src')){img.addClass('loaded');}
-	            else {img.lazyload();}
-	            if($.equalheight) $.fn.equalheight();
-	        });
-	    });
-	    $('body').removeClass('loading_body');
+	    document.body.classList.remove('loading_body');
 	});
 script;
 ?>
-<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false); ?>a
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false); ?>

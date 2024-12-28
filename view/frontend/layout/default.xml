@@ -12,7 +12,7 @@
  
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../../../../lib/internal/Magento/Framework/View/Layout/etc/page_configuration.xsd">
 	<body>
-	   <referenceBlock name="head.additional">
+	   <referenceBlock name="before.body.end">
 	       <block class="Magento\Framework\View\Element\Template" name="js.speedoptimizer" template="Magepow_SpeedOptimizer::js.phtml" />
 	   </referenceBlock>
 	</body>

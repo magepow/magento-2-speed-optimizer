@@ -8,16 +8,24 @@
 
 namespace Magepow\SpeedOptimizer\Plugin;
 
+use Magento\Framework\App\ObjectManager;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
+use Magento\Framework\View\Helper\SecureHtmlRenderer;
 use Magento\Framework\HTTP\Header;
 use Magento\Framework\App\Response\Http;
 use Magepow\SpeedOptimizer\Helper\Data;
 
 class SpeedOptimizer extends \Magento\Framework\View\Element\Template
 {
+
+    /**
+     * @var SecureHtmlRenderer
+     */
+    private $secureRenderer;
+
     protected $request;
 
     protected $httpHeader;
@@ -47,16 +55,18 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
         Data $helper,
         StoreManagerInterface $storeManager,
         ThemeProviderInterface $themeProvider,
+        ?SecureHtmlRenderer $secureRenderer = null,
         array $data = []
     ) 
     {    
+        $secureRenderer = $secureRenderer ?? ObjectManager::getInstance()->get(SecureHtmlRenderer::class);
         parent::__construct($context, $data);
         $this->request  = $request;
         $this->helper   = $helper;
         $this->httpHeader    = $httpHeader;
         $this->storeManager  = $storeManager;
         $this->themeProvider =  $themeProvider;
-
+        $this->secureRenderer = $secureRenderer;
     }
 
     /**
@@ -84,6 +94,47 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
         $body = $this->addLoading($body);
         $body_includes = $this->helper->getConfigModule('general/body_includes');
         if($body_includes) $body = $this->addToBottomBody($body, $body_includes);
+        $lazyloadJs = $this->secureRenderer->renderTag(
+            'script',
+            ['type' => 'text/javascript'],
+            <<<script
+                require([
+                    'jquery',
+                    'magepow/lazyload',
+                    'domReady!'
+                    ], function ($, LazyLoad) {
+                    "use strict";
+                    document.body.querySelectorAll('.lazyload:not(.loaded)').forEach(img => {
+                        img.addEventListener("load", (event) => {
+                            if(img.classList.contains( "loaded" )) return;
+                            if(img.getAttribute('src') == img.dataset.src){img.classList.add('loaded');}
+                            else {new LazyLoad(img);}
+                            if($.equalheight) $.fn.equalheight();               
+                        });
+                        new LazyLoad(img);
+                    });
+                    document.body.addEventListener('contentUpdated', function () {
+                        document.body.querySelectorAll('.lazyload:not(.loaded)').forEach(img => {
+                            img.addEventListener("load", (event) => {
+                                if(img.classList.contains( "loaded" )) return;
+                                if(img.getAttribute('src') == img.dataset.src){img.classList.add('loaded');}
+                                else {new LazyLoad(img);}
+                                if($.equalheight) $.fn.equalheight();               
+                            });
+                            new LazyLoad(img);
+                        });
+                    });
+                    document.body.classList.remove('loading_body');
+                });
+script
+            ,
+            false
+        );
+
+        /* 
+        $body = $this->addToBottomBody($body, $lazyloadJs);
+        */
+        
         $noJs          = $this->isNoJs();
         $minifyHtml    = $this->helper->getConfigModule('general/minify_html');
         $minifyJs      = $this->helper->getConfigModule('general/minify_js');
