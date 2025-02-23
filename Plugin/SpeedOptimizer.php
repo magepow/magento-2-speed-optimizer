@@ -108,20 +108,20 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
                         img.addEventListener("load", (event) => {
                             if(img.classList.contains( "loaded" )) return;
                             if(img.getAttribute('src') == img.dataset.src){img.classList.add('loaded');}
-                            else {new LazyLoad(img);}
+                            else {new LazyLoad([img]);}
                             if($.equalheight) $.fn.equalheight();               
                         });
-                        new LazyLoad(img);
+                        new LazyLoad([img]);
                     });
                     document.body.addEventListener('contentUpdated', function () {
                         document.body.querySelectorAll('.lazyload:not(.loaded)').forEach(img => {
                             img.addEventListener("load", (event) => {
                                 if(img.classList.contains( "loaded" )) return;
                                 if(img.getAttribute('src') == img.dataset.src){img.classList.add('loaded');}
-                                else {new LazyLoad(img);}
+                                else {new LazyLoad([img]);}
                                 if($.equalheight) $.fn.equalheight();               
                             });
-                            new LazyLoad(img);
+                            new LazyLoad([img]);
                         });
                     });
                     document.body.classList.remove('loading_body');
