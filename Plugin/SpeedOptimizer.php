@@ -361,15 +361,16 @@ javascript
 
     public function processExcludeJs($content, $minify=false, $deferJs=false)
     {
+        $minifyXmagento = $this->helper->getConfigModule('general/minify_xmagento');
         $content = preg_replace_callback(
             '~<\s*\bscript\b[^>]*>(.*?)<\s*\/\s*script\s*>~is',
-            function($match) use($minify, $deferJs){
-                // if(stripos($match[0], 'type="text/x-magento') !== false) return $match[0];
+            function($match) use($minify, $minifyXmagento, $deferJs){
                 $scriptId = 'script_' . uniqid();
                 if ($minify && trim($match[1], ' ')){
                     $this->scripts[$scriptId] =  $this->minifyJs( $match[0] );
                 }else {
-                    $this->scripts[$scriptId] = $match[0];
+                    $isXmagento = str_contains($match[0], 'type="text/x-magento') || str_contains($match[0], 'type="text/x-magento-template') || str_contains($match[0], 'x-magento-init');
+                    $this->scripts[$scriptId] =  ($minifyXmagento &&  $isXmagento) ? $this->minifyJs( $match[0] ) : $match[0];
                 }
                 if (!$deferJs) return '<script>' . $scriptId . '</script>';
                 return '';

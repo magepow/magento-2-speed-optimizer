@@ -77,7 +77,12 @@
                     <comment>Minify Html</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
-                <field id="minify_js" translate="label comment" type="select" sortOrder="70"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                <field id="minify_xmagento" translate="label comment" type="select" sortOrder="70"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Minify type="text/x-magento"</label>
+                    <comment>Minify script content type="text/x-magento"</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="minify_js" translate="label comment" type="select" sortOrder="80"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>Minify inline Javascript</label>
                     <comment>Minify inline Javascript</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
