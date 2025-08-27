@@ -379,7 +379,7 @@ javascript
                         ? $this->minifyJs($match[0])
                         : $match[0];
                 }
-                if (!$deferJs) return '<script>' . $scriptId . '</script>';
+                if (!$deferJs) return '<script type="application/ld+json">' . $scriptId . '</script>';
                 return '';
             },
             (string) $content
