@@ -75,9 +75,13 @@ class SpeedOptimizer extends \Magento\Framework\View\Element\Template
      */
     public function beforeSendResponse(Http $response)
     {
-        if( !$this->helper->getConfigModule('general/enabled') ) return;
-        if( $this->request->getFullActionName() == 'checkout_index_index') return;
-        if( $this->request->getFullActionName() == 'onestepcheckout_index_index') return;
+        if( !$this->helper->getConfigModule('general/enabled') 
+            || $this->request->getFullActionName() == 'checkout_index_index'
+            || $this->request->getFullActionName() == 'firecheckout_index_index'
+            || $this->request->getFullActionName() == 'onestepcheckout_index_index'
+            || $this->request->getFullActionName() == 'mageworx_checkout_index_index'
+
+        ) return;
         
         if($this->request->isXmlHttpRequest()){
             /* request is ajax */
@@ -206,7 +210,7 @@ javascript
                     return str_replace('<body ', '<body class="' . $class . '" ', (string) $match[0]);
                 }
             },
-            $content
+            (string) $content
         );  
     }
 
