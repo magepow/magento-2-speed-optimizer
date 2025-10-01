@@ -24,6 +24,10 @@
                 <minify_js>0</minify_js>
                 <defer_js>0</defer_js>
             </general>
+            <botblocker>
+                <user_agents_log>0</user_agents_log>
+                <user_agents_blacklist></user_agents_blacklist>
+            </botblocker>
         </magepow_speedoptimizer>    
     </default>
 </config>
