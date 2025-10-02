@@ -374,10 +374,10 @@ javascript
                     $this->scripts[$scriptId] =  $this->minifyJs( $match[0] );
                 } else {
                     $isXmagento =
-                        str_contains($match[0], 'type="text/x-magento"')
-                        || str_contains($match[0], 'type="text/x-magento-template"')
-                        || str_contains($match[0], 'x-magento-init')
-                        || str_contains($match[0], 'type="application/ld+json"');
+                        $this->str_contains($match[0], 'type="text/x-magento"')
+                        || $this->str_contains($match[0], 'type="text/x-magento-template"')
+                        || $this->str_contains($match[0], 'x-magento-init')
+                        || $this->str_contains($match[0], 'type="application/ld+json"');
 
                     $this->scripts[$scriptId] = ($minifyXmagento && $isXmagento)
                         ? $this->minifyJs($match[0])
@@ -390,6 +390,10 @@ javascript
         );
 
         return $content;
+    }
+
+    public function str_contains($haystack, $needle) {
+        return strpos($haystack, $needle) !== false;
     }
 
     public function minifyJs($script)
