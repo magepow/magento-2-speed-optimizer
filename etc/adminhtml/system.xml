@@ -104,7 +104,7 @@
                     <comment><![CDATA[Add list IP to blacklist one per line.]]></comment>
                 </field>
                 <field id="user_agents_blacklist" translate="label comment" type="textarea" sortOrder="10"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>List bad bot block</label>
+                    <label>List Bot block</label>
                     <comment><![CDATA[Add list user agents to blacklist one per line.]]></comment>
                 </field>
                 <field id="user_visitor_log" translate="label comment" type="select" sortOrder="10"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">

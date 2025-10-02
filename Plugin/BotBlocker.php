@@ -55,6 +55,7 @@ class BotBlocker
 
         $isBlock = ($this->isAgentsBlackList() || $this->isIpBlackList());
         if ($isBlock) {
+            $this->logger->info("Blocked IP with user Agent: " . $this->getVisitorIp() . ' -> : ' .$this->getUserAgent() );
             // Set 403 Forbidden response
             $response = $subject->getResponse();
             $response->setStatusCode(403);
@@ -62,16 +63,11 @@ class BotBlocker
             return $response;
         }
 
-        if ($isBlock) {
+        if($this->helper->getConfigModule('botblocker/user_visitor_log')){
             // $logger = \Magento\Framework\App\ObjectManager::getInstance()->get(\Psr\Log\LoggerInterface::class);
-            // $logger->info("Blocked Bot: " . $userAgent);
-            $this->logger->info("Block IP with user Agent: " . $this->getVisitorIp() . ' -> : ' .$this->getUserAgent() );
-        }else if($this->helper->getConfigModule('botblocker/user_visitor_log')){
-            // $logger = \Magento\Framework\App\ObjectManager::getInstance()->get(\Psr\Log\LoggerInterface::class);
-            // $logger->info("Allow User Agent: " . $userAgent);
+            // $logger->info("Allow User Agent: " . $this->getUserAgent());
             $this->logger->info("Allowed IP with user Agent: " . $this->getVisitorIp() . ' -> : ' .$this->getUserAgent() );
         }
-
 
         return $next(...$args);
     }
