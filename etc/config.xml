@@ -25,8 +25,9 @@
                 <defer_js>0</defer_js>
             </general>
             <botblocker>
-                <user_agents_log>0</user_agents_log>
+                <ip_blacklist></ip_blacklist>
                 <user_agents_blacklist></user_agents_blacklist>
+                <user_visitor_log>0</user_visitor_log>
             </botblocker>
         </magepow_speedoptimizer>    
     </default>

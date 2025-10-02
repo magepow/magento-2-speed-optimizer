@@ -9,33 +9,52 @@
 namespace Magepow\SpeedOptimizer\Plugin;
 
 use Magento\Framework\App\Action\Action;
-use Magento\Framework\App\ResponseInterface;
-use Magento\Framework\App\RequestInterface;
 
 class BotBlocker
 {
     protected $blockkAgents = [];
 
     protected $helper;
+
     protected $httpHeader;
+
+    protected $agentBlackList = [];
+
+    protected $ipBlackList = [];
+
+    /**
+     * @var \Magento\Framework\HTTP\PhpEnvironment\RemoteAddress
+     */
+    protected $remoteAddress;
+    
     protected $logger;
 
     public function __construct(
         \Magento\Framework\HTTP\Header $httpHeader,
+        \Magento\Framework\HTTP\PhpEnvironment\RemoteAddress $remoteAddress,
         \Magepow\SpeedOptimizer\Helper\Data $helper,
         \Psr\Log\LoggerInterface $logger,
         array $data = []
     ) 
     {    
-        $this->httpHeader   = $httpHeader;
-        $this->helper       = $helper;
-        $this->logger       = $logger;
+        $this->httpHeader    = $httpHeader;
+        $this->remoteAddress = $remoteAddress;
+        $this->helper        = $helper;
+        $this->logger        = $logger;
     }
+
+    public function _construct()
+    {
+        $this-getIPBlackList();
+        $this-getAgentBlackList();
+    }
+    
 
     public function aroundDispatch(Action $subject, callable $next, ...$args)
     {
-        // If the request comes from a known spider, block it with 403 status
-        if ($this->isbAgentsBlackList()) {
+
+        $isBlock = ($this->isAgentsBlackList() || $this->isIpBlackList());
+        if ($isBlock) {
             // Set 403 Forbidden response
             $response = $subject->getResponse();
             $response->setStatusCode(403);
@@ -43,36 +62,80 @@ class BotBlocker
             return $response;
         }
 
+        if ($isBlock) {
+            // $logger = \Magento\Framework\App\ObjectManager::getInstance()->get(\Psr\Log\LoggerInterface::class);
+            // $logger->info("Blocked Bot: " . $userAgent);
+            $this->logger->info("Block IP with user Agent: " . $this->getVisitorIp() . ' -> : ' .$this->getUserAgent() );
+        }else if($this->helper->getConfigModule('botblocker/user_visitor_log')){
+            // $logger = \Magento\Framework\App\ObjectManager::getInstance()->get(\Psr\Log\LoggerInterface::class);
+            // $logger->info("Allow User Agent: " . $userAgent);
+            $this->logger->info("Allowed IP with user Agent: " . $this->getVisitorIp() . ' -> : ' .$this->getUserAgent() );
+        }
+
+
         return $next(...$args);
     }
 
-    public function isbAgentsBlackList()
+    public function getAgentBlackList()
     {
         $botBlocker = $this->helper->getConfigModule('botblocker/user_agents_blacklist');
         if(!$botBlocker) return;
         $botBlocker = trim($botBlocker);
-        $botBlocker = explode("\n", (string) $botBlocker);
-        $userAgent = $this->httpHeader->getHttpUserAgent();
+        $this->agentBlackList = explode("\n", (string) $botBlocker);
+        return $this->agentBlackList;
+    }
+
+    /**
+     * Get the visitor's Browser.
+     * @return string
+     */
+    public function getUserAgent()
+    {
+        return $this->httpHeader->getHttpUserAgent();
+    }
+
+    public function isAgentsBlackList()
+    {
+        $agentBlackList = $this->getAgentBlackList();
+        if(empty($agentBlackList)) return;
+        $userAgent = $this->getUserAgent();
         if(!$userAgent) return;
         $isBlock = false;
-        foreach ($botBlocker as $bot) {
-            if (stripos($userAgent, $bot) !== false) {
+        foreach ($agentBlackList as $agent) {
+            if (stripos($userAgent, $agent) !== false) {
                 $isBlock = true;
                 break;
             }
         }
 
-        if ($isBlock) {
-            // Log spider access attempt (you can adjust this part to use Magento's logging system)
-            // $logger = \Magento\Framework\App\ObjectManager::getInstance()->get(\Psr\Log\LoggerInterface::class);
-            // $logger->info("Blocked Bot: " . $userAgent);
-            $this->logger->info("Blocked Bot: " . $userAgent);
-        }else if($this->helper->getConfigModule('botblocker/user_agents_log')){
-            // $logger = \Magento\Framework\App\ObjectManager::getInstance()->get(\Psr\Log\LoggerInterface::class);
-            // $logger->info("Allow User Agent: " . $userAgent);
-            $this->logger->info("Alloq User Agent: " . $userAgent);
-        }
-
         return $isBlock;
     }
+
+    public function getIPBlackList()
+    {
+        $ipBlocker = $this->helper->getConfigModule('botblocker/ip_blacklist');
+        if(!$ipBlocker) return;
+        $ipBlocker = trim($ipBlocker);
+        $this->ipBlackList = explode("\n", (string) $ipBlocker);
+        return $this->ipBlackList;
+    }
+
+    /**
+     * Get the visitor's IP address.
+     * @return string
+     */
+    public function getVisitorIp()
+    {
+        return $this->remoteAddress->getRemoteAddress();
+    }
+
+    public function isIpBlackList()
+    {
+        $ipBlocker = $this->getIPBlackList();
+        if(empty($ipBlocker)) return;
+        $visitorIp = $this->getVisitorIp();
+        if(!$visitorIp) return;
+        return in_array($visitorIp, $ipBlocker);
+    }
+
 }

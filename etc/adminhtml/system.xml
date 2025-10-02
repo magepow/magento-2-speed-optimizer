@@ -99,13 +99,17 @@
             </group>
             <group id="botblocker" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Bot Blocker</label>
-                <field id="user_agents_blacklist" translate="label comment" type="textarea" sortOrder="1"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                <field id="ip_blacklist" translate="label comment" type="textarea" sortOrder="1"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>List IPs block</label>
+                    <comment><![CDATA[Add list IP to blacklist one per line.]]></comment>
+                </field>
+                <field id="user_agents_blacklist" translate="label comment" type="textarea" sortOrder="10"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>List bad bot block</label>
                     <comment><![CDATA[Add list user agents to blacklist one per line.]]></comment>
                 </field>
-                <field id="user_agents_log" translate="label comment" type="select" sortOrder="10"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Log User Agent</label>
-                    <comment><![CDATA[Log to file var/log/userAgent.log]]></comment>
+                <field id="user_visitor_log" translate="label comment" type="select" sortOrder="10"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Log User Visitor</label>
+                    <comment><![CDATA[This only for developer or debug -> log to file var/log/visitor.log]]></comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
             </group>
