@@ -10,7 +10,4 @@
     <type name="Magento\Framework\App\Response\Http">
         <plugin name="speed-optimizer-response-http-process" type="Magepow\SpeedOptimizer\Plugin\SpeedOptimizer"/>
     </type>
-    <type name="Magento\Framework\App\Action\Action">
-        <plugin name="speed-optimizer-botblocker" type="Magepow\SpeedOptimizer\Plugin\BotBlocker" sortOrder="1"/>
-    </type>
 </config>
