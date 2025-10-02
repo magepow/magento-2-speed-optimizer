@@ -105,7 +105,7 @@
                 </field>
                 <field id="user_agents_log" translate="label comment" type="select" sortOrder="10"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>Log User Agent</label>
-                    <comment><![CDATA[Log to file var/log/debug.log]]></comment>
+                    <comment><![CDATA[Log to file var/log/userAgent.log]]></comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
             </group>
