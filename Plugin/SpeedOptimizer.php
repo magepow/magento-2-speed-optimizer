@@ -288,7 +288,7 @@ javascript
 
     public function addLazyloadImageJson($content, $placeholder)
     {
-        $placeholder = addslashes($placeholder); 
+        $placeholder = addslashes((string)$placeholder); 
         return preg_replace_callback(
             '/<img\s*.*?(?:class=\\\"(.*?)\\\")?([^>]*)>/',
             function($match) use ($placeholder) {
