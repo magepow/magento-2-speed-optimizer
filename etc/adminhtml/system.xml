@@ -11,7 +11,7 @@
         <tab id="magepow" translate="label" sortOrder="102">
             <label>Magepow</label>
         </tab>
-        <section id="magepow_speedoptimizer" translate="label" type="text" sortOrder="100" showInDefault="1" showInWebsite="1" showInStore="1">
+        <section id="magepow_speedoptimizer" translate="label" type="text" showInDefault="1" showInWebsite="1" showInStore="1">
             <class>separator-top</class>
             <label>Speed Optimizer</label>
             <tab>magepow</tab>
