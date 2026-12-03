@@ -1,0 +1,55 @@
+Magepow,Magepow
+Speed Optimizer,Speed Optimizer
+General,General
+Enabled,Enabled
+Enables the speed optimizer.,Enables the speed optimizer.
+Preloading body,Preloading body
+Shows a loading overlay until the page finishes loading.,Shows a loading overlay until the page finishes loading.
+Loading body placeholder,Loading body placeholder
+"Allowed file types: jpg, jpeg, gif, png.","Allowed file types: jpg, jpeg, gif, png."
+Preloading images,Preloading images
+Preloads images before they enter the viewport.,Preloads images before they enter the viewport.
+Excluded image classes,Excluded image classes
+Images with these classes are not preloaded. Separate class names with commas.,Images with these classes are not preloaded. Separate class names with commas.
+Loading image placeholder,Loading image placeholder
+Placeholder images,Placeholder images
+Keeps the original layout while images are loading.,Keeps the original layout while images are loading.
+Lazy load start marker,Lazy load start marker
+HTML marker where lazy loading starts. Everything above it loads normally.,HTML marker where lazy loading starts. Everything above it loads normally.
+Excluded HTML in desktop,Excluded HTML in desktop
+XPath selectors of HTML removed from the desktop version. Separate selectors with commas.,XPath selectors of HTML removed from the desktop version. Separate selectors with commas.
+Excluded HTML in tablet,Excluded HTML in tablet
+XPath selectors of HTML removed from the tablet version. Separate selectors with commas.,XPath selectors of HTML removed from the tablet version. Separate selectors with commas.
+Excluded HTML in mobile,Excluded HTML in mobile
+XPath selectors of HTML removed from the mobile version. Separate selectors with commas.,XPath selectors of HTML removed from the mobile version. Separate selectors with commas.
+Minify HTML,Minify HTML
+Removes unnecessary whitespace from the page HTML.,Removes unnecessary whitespace from the page HTML.
+Minify text/x-magento scripts,Minify text/x-magento scripts
+"Minifies scripts with type text/x-magento, text/x-magento-template and x-magento-init.","Minifies scripts with type text/x-magento, text/x-magento-template and x-magento-init."
+Minify inline JavaScript,Minify inline JavaScript
+Minifies JavaScript embedded in the page HTML.,Minifies JavaScript embedded in the page HTML.
+Scripts and style sheets,Scripts and style sheets
+This content is added before the closing body tag.,This content is added before the closing body tag.
+Cleanup,Cleanup
+Scheduled cleanup,Scheduled cleanup
+Runs the cleanup automatically by cron. The manual command is always available.,Runs the cleanup automatically by cron. The manual command is always available.
+Cron schedule,Cron schedule
+How often the scheduled cleanup runs.,How often the scheduled cleanup runs.
+Tables to truncate,Tables to truncate
+Enter one table name per line. Comma separated values are also accepted. Lines starting with # are ignored. System tables and tables that do not exist are skipped.,Enter one table name per line. Comma separated values are also accepted. Lines starting with # are ignored. System tables and tables that do not exist are skipped.
+Directories to clear,Directories to clear
+"Enter one directory per line. Only directories inside var are accepted, for example var/log, var/report or var/session. Lines starting with # are ignored.","Enter one directory per line. Only directories inside var are accepted, for example var/log, var/report or var/session. Lines starting with # are ignored."
+Daily at 3:00 AM,Daily at 3:00 AM
+Weekly on Sunday at 3:00 AM,Weekly on Sunday at 3:00 AM
+Monthly on the first day at 3:00 AM,Monthly on the first day at 3:00 AM
+Truncates configured temporary and log tables and clears the configured runtime directories.,Truncates configured temporary and log tables and clears the configured runtime directories.
+"Skipped ""%1"": invalid table name.","Skipped ""%1"": invalid table name."
+"Skipped ""%1"": protected system table.","Skipped ""%1"": protected system table."
+"Skipped ""%1"": table does not exist.","Skipped ""%1"": table does not exist."
+"Truncated table ""%1"".","Truncated table ""%1""."
+"Unable to truncate table ""%1"": %2","Unable to truncate table ""%1"": %2"
+"Skipped ""%1"": directory does not exist.","Skipped ""%1"": directory does not exist."
+"Cleared directory ""%1"".","Cleared directory ""%1""."
+"Unable to clear directory ""%1"".","Unable to clear directory ""%1""."
+"Directories: %1 cleared, %2 skipped, %3 failed.","Directories: %1 cleared, %2 skipped, %3 failed."
+"Tables: %1 truncated, %2 skipped, %3 failed.","Tables: %1 truncated, %2 skipped, %3 failed."

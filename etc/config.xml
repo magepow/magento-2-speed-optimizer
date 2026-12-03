@@ -1,11 +1,12 @@
 <?xml version="1.0"?>
-<!-- /**
- * @Author: nguyen
- * @Date:   2020-02-12 14:01:01
- * @Last Modified by:   nguyen
- * @Last Modified time: 2020-06-22 18:55:34
- */ -->
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+<!--
+/**
+ * Copyright © Magepow. All rights reserved.
+ * See LICENSE for license details.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
     <default>
         <magepow_speedoptimizer>
             <general>
@@ -24,11 +25,35 @@
                 <minify_js>0</minify_js>
                 <defer_js>0</defer_js>
             </general>
+            <cleanup>
+                <cron_enabled>0</cron_enabled>
+                <cron_schedule>0 3 1 * *</cron_schedule>
+                <tables>
+                    <![CDATA[
+adminnotification_inbox
+admin_passwords
+admin_user_session
+captcha_log
+customer_visitor
+customer_log
+cron_schedule
+report_event
+report_viewed_product_index
+                    ]]>
+                </tables>
+                <directories>
+                    <![CDATA[
+var/log
+var/report
+var/session
+                    ]]>
+                </directories>
+            </cleanup>
             <botblocker>
                 <ip_blacklist></ip_blacklist>
                 <user_agents_blacklist></user_agents_blacklist>
                 <user_visitor_log>0</user_visitor_log>
             </botblocker>
-        </magepow_speedoptimizer>    
+        </magepow_speedoptimizer>
     </default>
 </config>

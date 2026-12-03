@@ -1,590 +1,707 @@
 <?php
 /**
- * @Author: nguyen
- * @Date:   2020-02-12 14:01:01
- * @Last Modified by:   Alex Dong
- * @Last Modified time: 2022-06-21 11:25:14
+ * Copyright © Magepow. All rights reserved.
+ * See LICENSE for license details.
  */
+declare(strict_types=1);
 
 namespace Magepow\SpeedOptimizer\Plugin;
 
-use Magento\Framework\App\ObjectManager;
-use Magento\Store\Model\StoreManagerInterface;
+use DOMDocument;
+use DOMXPath;
 use Magento\Framework\App\RequestInterface;
-use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
-use Magento\Framework\View\Helper\SecureHtmlRenderer;
-use Magento\Framework\HTTP\Header;
 use Magento\Framework\App\Response\Http;
+use Magento\Framework\Escaper;
+use Magento\Framework\HTTP\Header;
+use Magento\Framework\UrlInterface;
+use Magento\Framework\View\Asset\Repository as AssetRepository;
+use Magento\Store\Model\StoreManagerInterface;
 use Magepow\SpeedOptimizer\Helper\Data;
 
-class SpeedOptimizer extends \Magento\Framework\View\Element\Template
+/**
+ * Rewrites the storefront response to apply lazy loading and minification.
+ */
+class SpeedOptimizer
 {
+    /**
+     * Inline SVG placeholder used for images without explicit dimensions.
+     */
+    private const PLACEHOLDER
+        = 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22'
+        . '%20width%3D%22$width%22%20height%3D%22$height%22%20viewBox%3D%220%200%20225%20265%22%3E%3C%2Fsvg%3E';
 
     /**
-     * @var SecureHtmlRenderer
+     * Storefront actions that must not be processed.
      */
-    private $secureRenderer;
+    private const EXCLUDED_ACTIONS = [
+        'checkout_index_index',
+        'firecheckout_index_index',
+        'onestepcheckout_index_index',
+        'mageworx_checkout_index_index',
+    ];
 
-    protected $request;
+    /**
+     * Image file used while the configured placeholder is not available.
+     */
+    private const DEFAULT_LOADER = 'Magepow_SpeedOptimizer::images/loader.svg';
 
-    protected $httpHeader;
+    /**
+     * @var RequestInterface
+     */
+    private $request;
 
-    protected $helper;
+    /**
+     * @var Header
+     */
+    private $httpHeader;
 
-    protected $content;
+    /**
+     * @var Data
+     */
+    private $helper;
 
-    protected $isJson;
+    /**
+     * @var StoreManagerInterface
+     */
+    private $storeManager;
 
-    protected $exclude = [];
+    /**
+     * @var AssetRepository
+     */
+    private $assetRepository;
 
-    protected $excludeHtml = [];
+    /**
+     * @var Escaper
+     */
+    private $escaper;
 
-    protected $scripts = [];
+    /**
+     * @var bool
+     */
+    private $isJson = false;
 
-    protected $storeManager;
+    /**
+     * @var string[]
+     */
+    private $exclude = [];
 
-    protected $themeProvider;
+    /**
+     * @var string[]
+     */
+    private $excludeHtml = [];
 
-    protected $placeholder = 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22' . '$width' . '%22%20height%3D%22' . '$height' . '%22%20viewBox%3D%220%200%20225%20265%22%3E%3C%2Fsvg%3E';
+    /**
+     * @var array<string, string>
+     */
+    private $scripts = [];
 
+    /**
+     * @var int
+     */
+    private $scriptIndex = 0;
+
+    /**
+     * @param RequestInterface $request
+     * @param Header $httpHeader
+     * @param Data $helper
+     * @param StoreManagerInterface $storeManager
+     * @param AssetRepository $assetRepository
+     * @param Escaper $escaper
+     */
     public function __construct(
-        \Magento\Framework\View\Element\Template\Context $context,
         RequestInterface $request,
         Header $httpHeader,
         Data $helper,
         StoreManagerInterface $storeManager,
-        ThemeProviderInterface $themeProvider,
-        ?SecureHtmlRenderer $secureRenderer = null,
-        array $data = []
-    ) 
-    {    
-        $secureRenderer = $secureRenderer ?? ObjectManager::getInstance()->get(SecureHtmlRenderer::class);
-        parent::__construct($context, $data);
-        $this->request  = $request;
-        $this->helper   = $helper;
-        $this->httpHeader    = $httpHeader;
-        $this->storeManager  = $storeManager;
-        $this->themeProvider =  $themeProvider;
-        $this->secureRenderer = $secureRenderer;
+        AssetRepository $assetRepository,
+        Escaper $escaper
+    ) {
+        $this->request = $request;
+        $this->httpHeader = $httpHeader;
+        $this->helper = $helper;
+        $this->storeManager = $storeManager;
+        $this->assetRepository = $assetRepository;
+        $this->escaper = $escaper;
     }
 
     /**
-     * @param Http $subject
+     * Apply the configured optimizations to the response body.
+     *
+     * @param Http $response
      * @return void
      */
-    public function beforeSendResponse(Http $response)
+    public function beforeSendResponse(Http $response): void
     {
-        if( !$this->helper->getConfigModule('general/enabled') 
-            || $this->request->getFullActionName() == 'checkout_index_index'
-            || $this->request->getFullActionName() == 'firecheckout_index_index'
-            || $this->request->getFullActionName() == 'onestepcheckout_index_index'
-            || $this->request->getFullActionName() == 'mageworx_checkout_index_index'
+        if (!$this->helper->getConfigModule('general/enabled')
+            || in_array($this->request->getFullActionName(), self::EXCLUDED_ACTIONS, true)
+        ) {
+            return;
+        }
 
-        ) return;
-        
-        if($this->request->isXmlHttpRequest()){
-            /* request is ajax */
-            $lazyAjax = $this->helper->getConfigModule('general/lazy_ajax');
-            if( !$lazyAjax ) return;
+        $this->isJson = false;
+        $this->exclude = [];
+        $this->excludeHtml = [];
+        $this->scripts = [];
+        $this->scriptIndex = 0;
+
+        if ($this->request->isXmlHttpRequest()) {
+            if (!$this->helper->getConfigModule('general/lazy_ajax')) {
+                return;
+            }
             $contentType = $response->getHeader('Content-Type');
-            if( $contentType && $contentType->getMediaType() == 'application/json' ) {
+            if ($contentType && $contentType->getMediaType() === 'application/json') {
                 $this->isJson = true;
-                // return; // break response type json
             }
         }
 
-        $body = $response->getBody();
+        $body = (string)$response->getBody();
         $body = $this->addLoading($body);
-        $body_includes = $this->helper->getConfigModule('general/body_includes');
-        if($body_includes) $body = $this->addToBottomBody($body, $body_includes);
-        $lazyloadJs = $this->secureRenderer->renderTag(
-            'script',
-            ['type' => 'text/javascript'],
-            <<<'javascript'
-                require([
-                    'jquery',
-                    'magepow/lazyload',
-                    'domReady!'
-                    ], function ($, LazyLoad) {
-                    "use strict";
-                    document.body.querySelectorAll('.lazyload:not(.loaded)').forEach(img => {
-                        img.addEventListener("load", (event) => {
-                            if(img.classList.contains( "loaded" )) return;
-                            if(img.getAttribute('src') == img.dataset.src){img.classList.add('loaded');}
-                            else {new LazyLoad([img]);}
-                            if($.equalheight) $.fn.equalheight();               
-                        });
-                        new LazyLoad([img]);
-                    });
-                    document.body.addEventListener('contentUpdated', function () {
-                        document.body.querySelectorAll('.lazyload:not(.loaded)').forEach(img => {
-                            img.addEventListener("load", (event) => {
-                                if(img.classList.contains( "loaded" )) return;
-                                if(img.getAttribute('src') == img.dataset.src){img.classList.add('loaded');}
-                                else {new LazyLoad([img]);}
-                                if($.equalheight) $.fn.equalheight();               
-                            });
-                            new LazyLoad([img]);
-                        });
-                    });
-                    document.body.classList.remove('loading_body');
-                });
-javascript
-            ,
-            false
-        );
 
-        /* 
-        $body = $this->addToBottomBody($body, $lazyloadJs);
-        */
-        
-        $noJs          = $this->isNoJs();
-        $minifyHtml    = $this->helper->getConfigModule('general/minify_html');
-        $minifyJs      = $this->helper->getConfigModule('general/minify_js');
-        $deferJs       = $this->helper->getConfigModule('general/defer_js');
+        $bodyIncludes = (string)$this->helper->getConfigModule('general/body_includes');
+        if ($bodyIncludes !== '') {
+            $body = $this->addToBottomBody($body, $bodyIncludes);
+        }
+
+        $noJs = $this->isNoJs();
+        $minifyHtml = (bool)$this->helper->getConfigModule('general/minify_html');
+        $minifyJs = (bool)$this->helper->getConfigModule('general/minify_js');
+        $deferJs = (bool)$this->helper->getConfigModule('general/defer_js');
 
         $body = $this->processExcludeJs($body, $minifyJs, $deferJs);
-        // $body = $this->getHtmlClean($body);
-        if($minifyHtml) $body = $this->minifyHtml($body);
+        if ($minifyHtml) {
+            $body = $this->minifyHtml($body);
+        }
 
-        $bodyClass   = $noJs ? '' : ' no-js';
-        $loadingBody = $this->helper->getConfigModule('general/loading_body');
-        if($loadingBody){
+        $bodyClass = $noJs ? '' : ' no-js';
+        if ($this->helper->getConfigModule('general/loading_body')) {
             $bodyClass .= ' loading_body';
-            $body       = $this->addToTopBody($body, '<div class="preloading"><div class="loading"></div></div>'); 
+            $body = $this->addToTopBody($body, '<div class="preloading"><div class="loading"></div></div>');
         }
 
-        $loadingImg  = $this->helper->getConfigModule('general/loading_img');
-        if($loadingImg){
-            $bodyClass .= ' loading_img';   
-            $exclude = $this->helper->getConfigModule('general/exclude_img');
-            // $exclude = 'product-image-photo';
-            if($exclude){
-                $exclude = str_replace(' ', '', (string) $exclude);
-                $this->exclude = explode(',', (string) $exclude);
+        if ($this->helper->getConfigModule('general/loading_img')) {
+            $bodyClass .= ' loading_img';
+            $exclude = (string)$this->helper->getConfigModule('general/exclude_img');
+            if ($exclude !== '') {
+                $this->exclude = explode(',', str_replace(' ', '', $exclude));
             }
-            $placeholder = $this->helper->getConfigModule('general/placeholder');
-            // $placeholder = false;
-            $regex_block = $this->helper->getConfigModule('general/regex_block');
-            // $regex_block = '';
-            $body = $this->addLazyload($body, $placeholder, $regex_block );             
+            $placeholder = (bool)$this->helper->getConfigModule('general/placeholder');
+            $startMarker = (string)$this->helper->getConfigModule('general/regex_block');
+            $body = $this->addLazyload($body, $placeholder, $startMarker);
         }
 
-        $body = $this->addBodyClass($body, $bodyClass);     
+        $body = $this->addBodyClass($body, $bodyClass);
 
-        if(!$noJs) {
-            if ($deferJs){
-                $scripts = implode('', $this->scripts);
-                $body    = $this->addToBottomBody($body, $scripts);
+        if (!$noJs) {
+            if ($deferJs) {
+                $body = $this->addToBottomBody($body, implode('', $this->scripts));
             } else {
-                $body = preg_replace_callback(
+                $body = (string)preg_replace_callback(
                     '~<\s*\bscript\b[^>]*>(.*?)<\s*\/\s*script\s*>~is',
-                    function($match){
+                    function (array $match): string {
                         $scriptId = trim($match[1], ' ');
-                        if($scriptId && isset($this->scripts[$scriptId])){
-                            return $this->scripts[$scriptId];
-                        }else {
-                            return $match[0];
-                        }
+
+                        return $this->scripts[$scriptId] ?? $match[0];
                     },
                     $body
                 );
-            }            
+            }
         }
-
-        $body = $this->lazyScript($body);
 
         $response->setBody($body);
     }
 
-    public function addBodyClass( $content, $class )
+    /**
+     * Add a CSS class to the body tag.
+     *
+     * @param string $content
+     * @param string $class
+     * @return string
+     */
+    public function addBodyClass(string $content, string $class): string
     {
-        // return preg_replace( '/<body([\s\S]*?)(?:class="(.*?)")([\s\S]*?)?([^>]*)>/', sprintf( '<body${1}class="%s ${2}"${3}>', $class ), $content );
-        return preg_replace_callback(
+        return (string)preg_replace_callback(
             '/<body([\s\S]*?)(?:class="(.*?)")([\s\S]*?)?([^>]*)>/',
-            function($match) use ($class) {
-                if($match[2]){
-                    return $lazy = str_replace('class="', 'class="' . $class . ' ', (string) $match[0]); 
-                }else {
-                    return str_replace('<body ', '<body class="' . $class . '" ', (string) $match[0]);
+            static function (array $match) use ($class): string {
+                if (!empty($match[2])) {
+                    return str_replace('class="', 'class="' . $class . ' ', $match[0]);
                 }
+
+                return str_replace('<body ', '<body class="' . $class . '" ', $match[0]);
             },
-            (string) $content
-        );  
+            $content
+        );
     }
 
-    public function addLazyload( $content, $placeholder=false, $start=0 )
+    /**
+     * Apply lazy loading to the content.
+     *
+     * @param string $content
+     * @param bool $placeholder
+     * @param int|string $start
+     * @return string
+     */
+    public function addLazyload(string $content, bool $placeholder = false, int|string $start = 0): string
     {
-        if($start && !is_numeric($start)) $start = strpos( (string)$content, $start);
-        $html = '';
-        if( $start ){
-            $page = str_split( (string)$content, $start);
-            $isFirst = true;
- 
-            foreach ($page as $key => $pg) {
-                if(!$key){
-                    $html .= $pg;
-                }else {
-                    if($placeholder) $pg = $this->addLazyloadPlaceholder($pg);
-                    $html .= $this->addLazyloadAll($pg);
-                }
-                
-            }
-        }else {
-            if($placeholder) $content = $this->addLazyloadPlaceholder($content);
-            $html .= $this->addLazyloadAll($content);           
+        if ($start !== 0 && !is_numeric($start)) {
+            $start = (int)strpos($content, (string)$start);
         }
 
-        return $html;
+        if ($start) {
+            $html = '';
+            foreach (str_split($content, (int)$start) as $key => $chunk) {
+                $html .= $key === 0 ? $chunk : $this->prepareLazyloadChunk($chunk, $placeholder);
+            }
+
+            return $html;
+        }
+
+        return $this->prepareLazyloadChunk($content, $placeholder);
     }
 
-    /* Placeholder so keep layout original while loading */
-    public function addLazyloadPlaceholder( $content, $addJs=false ) 
+    /**
+     * Prepare a single content chunk for lazy loading.
+     *
+     * @param string $chunk
+     * @param bool $placeholder
+     * @return string
+     */
+    private function prepareLazyloadChunk(string $chunk, bool $placeholder): string
     {
-        $placeholder = $this->placeholder;
+        if ($placeholder) {
+            $chunk = $this->addLazyloadPlaceholder($chunk);
+        }
 
-        $content = preg_replace_callback_array(
+        return $this->addLazyloadAll($chunk);
+    }
+
+    /**
+     * Add placeholders to images that declare their dimensions.
+     *
+     * @param string $content
+     * @return string
+     */
+    public function addLazyloadPlaceholder(string $content): string
+    {
+        return (string)preg_replace_callback_array(
             [
-                '/<img([^>]+?)width=[\'"]?([^\'"\s>]+)[\'"]([^>]+?)height=[\'"]?([^\'"\s>]+)[\'"]?([^>]*)>/' => function ($match) use ($placeholder) {
-                    $holder = str_replace(['$width', '$height'], [$match[2], $match[4]], (string) $placeholder);
-                    return $this->addLazyloadImage($match[0], $holder);
-                },
-                '/<img([^>]+?)height=[\'"]?([^\'"\s>]+)[\'"]([^>]+?)width=[\'"]?([^\'"\s>]+)[\'"]?([^>]*)>/' => function ($match) use ($placeholder) {
-                    $holder = str_replace(['$width', '$height'], [$match[4], $match[2]], (string) $placeholder);
-                    return $this->addLazyloadImage($match[0], $holder);
-                }
+                '/<img([^>]+?)width=[\'"]?([^\'"\s>]+)[\'"]([^>]+?)height=[\'"]?([^\'"\s>]+)[\'"]?([^>]*)>/'
+                    => function (array $match): string {
+                        $holder = str_replace(
+                            ['$width', '$height'],
+                            [$match[2], $match[4]],
+                            self::PLACEHOLDER
+                        );
+
+                        return $this->addLazyloadImage($match[0], $holder);
+                    },
+                '/<img([^>]+?)height=[\'"]?([^\'"\s>]+)[\'"]([^>]+?)width=[\'"]?([^\'"\s>]+)[\'"]?([^>]*)>/'
+                    => function (array $match): string {
+                        $holder = str_replace(
+                            ['$width', '$height'],
+                            [$match[4], $match[2]],
+                            self::PLACEHOLDER
+                        );
+
+                        return $this->addLazyloadImage($match[0], $holder);
+                    },
             ],
-            (string) $content
-        );
-
-        if($addJs) $content = $this->addLazyLoadJs($content);
-
-        return $content;
-    }
-
-    public function isExclude($class)
-    {
-        if(is_string($class)) $class = explode(' ', (string) $class);
-        $excludeExist = array_intersect($this->exclude, $class);
-        return !empty($excludeExist);
-    }
-
-    public function addLazyloadImage($content, $placeholder)
-    {
-        if($this->isJson) return  $this->addLazyloadImageJson($content, $placeholder);
-        return preg_replace_callback(
-            '/<img\s*.*?(?:class="(.*?)")?([^>]*)>/',
-            function($match) use ($placeholder) {
-
-                if(stripos($match[0], ' data-src="') !== false) return $match[0];
-                if(stripos($match[0], ' loading="lazy"') !== false) return $match[0];
-
-                return str_replace(' src="', ' loading="lazy" src="', (string) $match[0]);
-            },
             $content
-        );        
+        );
     }
 
-    public function addLazyloadImageJson($content, $placeholder)
+    /**
+     * Check whether an image class is excluded from lazy loading.
+     *
+     * @param string|array $class
+     * @return bool
+     */
+    public function isExclude(string|array $class): bool
     {
-        $placeholder = addslashes((string)$placeholder); 
-        return preg_replace_callback(
-            '/<img\s*.*?(?:class=\\\"(.*?)\\\")?([^>]*)>/',
-            function($match) use ($placeholder) {
-                
-                if(stripos($match[0], ' data-src=\"') !== false) return $match[0];
-                if(stripos($match[0], ' class="') !== false){
-                    if( $this->isExclude($match[1]) ) return $match[0];
-                    $lazy = str_replace(' class=\"', ' class=\"lazyload ', (string) $match[0]); 
-                }else {
-                    $lazy = str_replace('<img ', '<img class=\"lazyload\" ', (string) $match[0]);
+        $class = is_string($class) ? explode(' ', $class) : $class;
+
+        return !empty(array_intersect($this->exclude, $class));
+    }
+
+    /**
+     * Add lazy loading attributes to images.
+     *
+     * @param string $content
+     * @param string $placeholder
+     * @return string
+     */
+    public function addLazyloadImage(string $content, string $placeholder): string
+    {
+        if ($this->isJson) {
+            return $this->addLazyloadImageJson($content, $placeholder);
+        }
+
+        return (string)preg_replace_callback(
+            '/<img\s*.*?(?:class="(.*?)")?([^>]*)>/',
+            static function (array $match): string {
+                if (stripos($match[0], ' data-src="') !== false
+                    || stripos($match[0], ' loading="lazy"') !== false
+                ) {
+                    return $match[0];
                 }
 
-                /* break if exist data-src */
-                // if(strpos($lazy, ' data-src=\"')) return $lazy;
-
-                return str_replace(' src=\"', ' src=\"' . $placeholder . '\" data-src=\"', (string) $lazy);
+                return str_replace(' src="', ' loading="lazy" src="', $match[0]);
             },
             $content
-        );        
+        );
     }
 
-    /* Not Placeholder so can't keep layout original while loading */
-    public function addLazyloadAll( $content, $addJs=false ) 
+    /**
+     * Add lazy loading attributes to images inside JSON responses.
+     *
+     * @param string $content
+     * @param string $placeholder
+     * @return string
+     */
+    public function addLazyloadImageJson(string $content, string $placeholder): string
     {
-        $placeholder = str_replace(['$width', '$height'], [1, 1], (string) $this->placeholder);
+        $placeholder = addslashes($placeholder);
 
-        $content = $this->addLazyloadImage($content, $placeholder);
-
-        if($addJs) $content = $this->addLazyLoadJs($content);
-
-        return $content;
-    }
-
-    /* Insert to Top head */
-    public function addToTopHead($content, $insert)
-    {
-        return $content = preg_replace_callback(
-            '/<head([\s\S]*?)?([^>]*)>/',
-            function($match) use ($insert) {
-                return $match[0] . $insert;
-            },
-            (string) $content,
-            1
-        );      
-    }
-
-    /* Insert to Top body */
-    public function addToTopBody( $content, $insert)
-    {
-        return $content = preg_replace_callback(
-            '/<body([\s\S]*?)?([^>]*)>/',
-            function($match) use ($insert) {
-                return $match[0] . $insert;
-            },
-            (string) $content,
-            1
-        );      
-    }
-
-    /* Insert to Bottom body */
-    public function addToBottomBody( $content, $insert)
-    {
-        $content = str_ireplace('</body>', $insert . '</body>', $content);
-        return $content;         
-    }
-
-    /* Add js to content */
-    public function addLazyLoadJs( $content, $selector='img', $exclude='.loaded' )
-    {
-        if($this->exclude) $exclude = '.' . implode(', .', $this->exclude);
-        $script = '<script type="text/javascript"> require(["jquery", "magepow/lazyload", "domReady!"], function($, lazyload){$(' . $selector .').not("' . $exclude . '").lazyload();});</script>';
-        return $this->addToBottomBody($content, $script);
-    }
-
-    public function processExcludeJs($content, $minify=false, $deferJs=false)
-    {
-        $minifyXmagento = $this->helper->getConfigModule('general/minify_xmagento');
-        $content = preg_replace_callback(
-            '~<\s*\bscript\b[^>]*>(.*?)<\s*\/\s*script\s*>~is',
-            function($match) use($minify, $minifyXmagento, $deferJs){
-                $scriptId = 'script_' . uniqid();
-                if ($minify && trim($match[1], ' ')){
-                    $this->scripts[$scriptId] =  $this->minifyJs( $match[0] );
+        return (string)preg_replace_callback(
+            '/<img\s*.*?(?:class=\\\"(.*?)\\\")?([^>]*)>/',
+            function (array $match) use ($placeholder): string {
+                if (stripos($match[0], ' data-src=\"') !== false) {
+                    return $match[0];
+                }
+                if (stripos($match[0], ' class="') !== false) {
+                    if ($this->isExclude($match[1] ?? '')) {
+                        return $match[0];
+                    }
+                    $lazy = str_replace(' class=\"', ' class=\"lazyload ', $match[0]);
                 } else {
-                    $isXmagento =
-                        $this->str_contains($match[0], 'type="text/x-magento"')
-                        || $this->str_contains($match[0], 'type="text/x-magento-template"')
-                        || $this->str_contains($match[0], 'x-magento-init')
-                        || $this->str_contains($match[0], 'type="application/ld+json"');
+                    $lazy = str_replace('<img ', '<img class=\"lazyload\" ', $match[0]);
+                }
+
+                return str_replace(' src=\"', ' src=\"' . $placeholder . '\" data-src=\"', $lazy);
+            },
+            $content
+        );
+    }
+
+    /**
+     * Add lazy loading attributes to every image in the content.
+     *
+     * @param string $content
+     * @return string
+     */
+    public function addLazyloadAll(string $content): string
+    {
+        $placeholder = str_replace(['$width', '$height'], ['1', '1'], self::PLACEHOLDER);
+
+        return $this->addLazyloadImage($content, $placeholder);
+    }
+
+    /**
+     * Insert content right after the opening body tag.
+     *
+     * @param string $content
+     * @param string $insert
+     * @return string
+     */
+    public function addToTopBody(string $content, string $insert): string
+    {
+        return (string)preg_replace_callback(
+            '/<body([\s\S]*?)?([^>]*)>/',
+            static function (array $match) use ($insert): string {
+                return $match[0] . $insert;
+            },
+            $content,
+            1
+        );
+    }
+
+    /**
+     * Insert content right before the closing body tag.
+     *
+     * @param string $content
+     * @param string $insert
+     * @return string
+     */
+    public function addToBottomBody(string $content, string $insert): string
+    {
+        return str_ireplace('</body>', $insert . '</body>', $content);
+    }
+
+    /**
+     * Move or minify inline scripts.
+     *
+     * @param string $content
+     * @param bool $minify
+     * @param bool $deferJs
+     * @return string
+     */
+    public function processExcludeJs(string $content, bool $minify = false, bool $deferJs = false): string
+    {
+        $minifyXmagento = (bool)$this->helper->getConfigModule('general/minify_xmagento');
+
+        return (string)preg_replace_callback(
+            '~<\s*\bscript\b[^>]*>(.*?)<\s*\/\s*script\s*>~is',
+            function (array $match) use ($minify, $minifyXmagento, $deferJs): string {
+                $scriptId = 'script_' . $this->scriptIndex++;
+                if ($minify && trim($match[1], ' ') !== '') {
+                    $this->scripts[$scriptId] = $this->minifyJs($match[0]);
+                } else {
+                    $isXmagento = str_contains($match[0], 'type="text/x-magento"')
+                        || str_contains($match[0], 'type="text/x-magento-template"')
+                        || str_contains($match[0], 'x-magento-init')
+                        || str_contains($match[0], 'type="application/ld+json"');
 
                     $this->scripts[$scriptId] = ($minifyXmagento && $isXmagento)
                         ? $this->minifyJs($match[0])
                         : $match[0];
                 }
-                if (!$deferJs) return '<script type="application/ld+json">' . $scriptId . '</script>';
+
+                if (!$deferJs) {
+                    return '<script type="application/ld+json">' . $scriptId . '</script>';
+                }
+
                 return '';
             },
-            (string) $content
+            $content
         );
-
-        return $content;
     }
 
-    public function str_contains($haystack, $needle) {
-        return strpos($haystack, $needle) !== false;
-    }
-
-    public function minifyJs($script)
+    /**
+     * Minify an inline JavaScript block.
+     *
+     * @param string $script
+     * @return string
+     */
+    public function minifyJs(string $script): string
     {
-        $regex   = '~//?\s*\*[\s\S]*?\*\s*//?~'; // RegEx to remove /** */ and // ** **// php comments
-        $search = array(
+        $search = [
             '/(?:(?:\/\*(?:[^*]|(?:\*+[^*\/]))*\*+\/)|(?:(?<!\:|\\\|\') \/\/.*))/',
-            '/(\s)+/s',         // shorten multiple whitespace sequences
-        );
-
-        $replace = array(
+            '/(\s)+/s',
+        ];
+        $replace = [
             '',
             '\\1',
-        );
-        $minScript = preg_replace($search, $replace, $script);
-        /* Return $script when $minScript empty */
-        return $minScript ? $minScript : $script;
+        ];
+
+        $minified = preg_replace($search, $replace, $script);
+
+        return $minified !== null && $minified !== '' ? $minified : $script;
     }
 
-    public function minifyHtml($content) 
+    /**
+     * Minify the HTML document.
+     *
+     * @param string $content
+     * @return string
+     */
+    public function minifyHtml(string $content): string
     {
-        $minHtml = $content;
+        $original = $content;
+        preg_match_all('#\<textarea.*\>.*\<\/textarea\>#Uis', $content, $foundTextarea);
+        preg_match_all('#\<pre.*\>.*\<\/pre\>#Uis', $content, $foundPre);
 
-        // Searching textarea and pre
-        preg_match_all('#\<textarea.*\>.*\<\/textarea\>#Uis', (string) $minHtml, $foundTxt);
-        preg_match_all('#\<pre.*\>.*\<\/pre\>#Uis', (string) $minHtml, $foundPre);
-
-        // replacing both with <textarea>$index</textarea> / <pre>$index</pre>
-        $minHtml = str_replace($foundTxt[0], array_map(function($el){ return '<textarea>'.$el.'</textarea>'; }, array_keys($foundTxt[0])), (string) $minHtml);
-        $minHtml = str_replace($foundPre[0], array_map(function($el){ return '<pre>'.$el.'</pre>'; }, array_keys($foundPre[0])), (string) $minHtml);
-
-        $search = array(
-            '/\>[^\S ]+/s',     // strip whitespaces after tags, except space
-            '/[^\S ]+\</s',     // strip whitespaces before tags, except space
-            '/(\s)+/s',         // shorten multiple whitespace sequences
-            // '/<!--((?! ko | \/ko )[\s\S])*?-->/' // remove comment exclude knockoutJS
-            // '/<!--(.|\s)*?-->/' // Remove HTML comments this cause error knockoutJS
+        $content = str_replace(
+            $foundTextarea[0],
+            array_map(
+                static function (int $index): string {
+                    return '<textarea>' . $index . '</textarea>';
+                },
+                array_keys($foundTextarea[0])
+            ),
+            $content
+        );
+        $content = str_replace(
+            $foundPre[0],
+            array_map(
+                static function (int $index): string {
+                    return '<pre>' . $index . '</pre>';
+                },
+                array_keys($foundPre[0])
+            ),
+            $content
         );
 
-        $replace = array(
-            '>',
-            '<',
-            '\\1',
-            // '',
-            // ''
+        $content = (string)preg_replace(
+            [
+                '/\>[^\S ]+/s',
+                '/[^\S ]+\</s',
+                '/(\s)+/s',
+            ],
+            [
+                '>',
+                '<',
+                '\\1',
+            ],
+            $content
         );
 
-        $minHtml = preg_replace($search, $replace, $minHtml);
+        $content = str_replace(
+            array_map(
+                static function (int $index): string {
+                    return '<textarea>' . $index . '</textarea>';
+                },
+                array_keys($foundTextarea[0])
+            ),
+            $foundTextarea[0],
+            $content
+        );
 
-        // Replacing back with content
-        $minHtml = str_replace(array_map(function($el){ return '<textarea>'.$el.'</textarea>'; }, array_keys($foundTxt[0])), $foundTxt[0], $minHtml);
-        $minHtml = str_replace(array_map(function($el){ return '<pre>'.$el.'</pre>'; }, array_keys($foundPre[0])), $foundPre[0], $minHtml);
-
-        /* Return $content when $minHtml empty */
-        return $minHtml ? $minHtml : $content;
+        return str_replace(
+            array_map(
+                static function (int $index): string {
+                    return '<pre>' . $index . '</pre>';
+                },
+                array_keys($foundPre[0])
+            ),
+            $foundPre[0],
+            $content
+        ) ?: $original;
     }
 
-    public function addLoading($content)
+    /**
+     * Inject the loading styles into the document head.
+     *
+     * @param string $content
+     * @return string
+     */
+    public function addLoading(string $content): string
     {
-        $style     = '';
-        $preload   = '';
-        $mediaUrl  = $this ->storeManager->getStore()->getBaseUrl(\Magento\Framework\UrlInterface::URL_TYPE_MEDIA );
-        $staticUrl =  $this->escapeUrl(
-                $this->getViewFileUrl('', [
-                    'area'  => 'frontend',
-                    'theme' => $this->getTheme()->getThemePath()
-                ])
-            );
-        $placeholder = $staticUrl . '/images/loader-1.gif';
+        $mediaUrl = (string)$this->storeManager->getStore()->getBaseUrl(UrlInterface::URL_TYPE_MEDIA);
+        $placeholder = $this->assetRepository->getUrl(self::DEFAULT_LOADER);
 
-        $jsTranslation =  $staticUrl . '/js-translation.json';
-        $favicon = $staticUrl . '/favicon.ico';
+        $loadingBody = (string)$this->helper->getConfigModule('general/loading_body_placeholder');
+        $loadingBodyUrl = $loadingBody !== ''
+            ? $mediaUrl . 'magepow/speedoptimizer/' . $loadingBody
+            : $placeholder;
 
-        // $preload .= '<link rel="preload" type="text/json" crossorigin="anonymous" href="' . $jsTranslation . '"></>';
-        // $preload .= '<link rel="preload" as="icon" crossorigin="anonymous" href="' . $placeholder . '"></>';
-        // $preload .= '<link rel="preload" as="icon" crossorigin="anonymous" href="' . $favicon . '"></>';
-        $loadingBody = $this->helper->getConfigModule('general/loading_body_placeholder');
+        $loadingImg = (string)$this->helper->getConfigModule('general/loading_img_placeholder');
+        $loadingImgUrl = $loadingImg !== ''
+            ? $mediaUrl . 'magepow/speedoptimizer/' . $loadingImg
+            : $placeholder;
 
-        $loadingBody = $loadingBody ? $mediaUrl . 'magepow/speedoptimizer/' . $loadingBody : $placeholder;
-        $style   .= 'body.loading_body .preloading .loading{background-image: url("' . $loadingBody . '")}';
+        $style = 'body.loading_body .preloading .loading{background-image: url("'
+            . $this->escaper->escapeUrl($loadingBodyUrl) . '")}';
+        $style .= 'body.loading_img .lazyload{background-image: url("'
+            . $this->escaper->escapeUrl($loadingImgUrl) . '")}';
+        $style .= 'body.loading_img img.loaded{background-image: none}';
 
-        $loadingImg = $this->helper->getConfigModule('general/loading_img_placeholder');
-        $loadingImg  = $loadingImg ?  $mediaUrl . 'magepow/speedoptimizer/' . $loadingImg : $placeholder;
+        return str_ireplace(
+            '</head>',
+            '<style type="text/css">' . $style . '</style></head>',
+            $content
+        );
+    }
 
-
-        $style .= 'body.loading_img .lazyload{background-image: url("' . $loadingImg . '")}';
-        $style .= 'body.loading_img img.loaded{background-image: none}';    
-
-        if($style){
-            $style = '<style type="text/css">' . $style . '</style>';
-            $content = str_ireplace('</head>', $style . $preload . '</head>', (string) $content);
+    /**
+     * Remove excluded HTML from the response.
+     *
+     * @param string $html
+     * @return string
+     */
+    public function getHtmlClean(string $html): string
+    {
+        if (preg_match_all('/<body.*\/body>/s', $html, $matches) > 1) {
+            return $html;
         }
 
-        return $content;
-    }
-
-    public function getTheme()
-    {
-        $themeId = $this->_scopeConfig->getValue(
-            \Magento\Framework\View\DesignInterface::XML_PATH_THEME_ID,
-            \Magento\Store\Model\ScopeInterface::SCOPE_STORE,
-            $this->_storeManager->getStore()->getId()
-        );
-
-        /** @var $theme \Magento\Framework\View\Design\ThemeInterface */
-        return $this->themeProvider->getThemeById($themeId);
-    }
-
-    public function getHtmlClean($html)
-    {
-        /* break process if html have many tag body */
-        if( preg_match_all("/<body.*\/body>/s", (string) $html, $matches) > 1) return $html;
-
-        /* break process if html have many tag body */
-
-        if($this->isMobile()){
-            $excludeHtml = $this->helper->getConfigModule('general/exclude_html_mobile');
-        } else if($this->isTablet()) {
-            $excludeHtml = $this->helper->getConfigModule('general/exclude_html_tablet');
+        if ($this->isMobile()) {
+            $excludeHtml = (string)$this->helper->getConfigModule('general/exclude_html_mobile');
+        } elseif ($this->isTablet()) {
+            $excludeHtml = (string)$this->helper->getConfigModule('general/exclude_html_tablet');
         } else {
-            $excludeHtml = $this->helper->getConfigModule('general/exclude_html_desktop');
+            $excludeHtml = (string)$this->helper->getConfigModule('general/exclude_html_desktop');
         }
-        if(!$excludeHtml) return $html;
 
-        $excludeHtml = str_replace(' ', '', (string) $excludeHtml);
-        $this->excludeHtml = explode(',', (string) $excludeHtml);      
-        $html = $this->cleanHtml($html, "~<\s*\bheader\b[^>]*>(.*?)<\s*\/\s*header\s*>~is");
-        $html = $this->cleanHtml($html, "~<\s*\bmain\b[^>]*>(.*?)<\s*\/\s*main\s*>~is");
+        if ($excludeHtml === '') {
+            return $html;
+        }
+
+        $this->excludeHtml = explode(',', str_replace(' ', '', $excludeHtml));
+        $html = $this->cleanHtml($html, '~<\s*\bheader\b[^>]*>(.*?)<\s*\/\s*header\s*>~is');
+        $html = $this->cleanHtml($html, '~<\s*\bmain\b[^>]*>(.*?)<\s*\/\s*main\s*>~is');
 
         return $html;
     }
 
-    public function cleanHtml($html, $regex)
+    /**
+     * Remove excluded nodes matched by the given regular expression.
+     *
+     * @param string $html
+     * @param string $regex
+     * @return string
+     */
+    public function cleanHtml(string $html, string $regex): string
     {
-        $content = preg_replace_callback( $regex, function($match){
-                $dom = new \DOMDocument;
+        $content = preg_replace_callback(
+            $regex,
+            function (array $match): string {
+                $dom = new DOMDocument();
                 $dom->preserveWhiteSpace = false;
-                libxml_use_internal_errors(true);
+                $previousUseErrors = libxml_use_internal_errors(true);
                 $dom->loadHTML($match[0], LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
-                $xp = new \DOMXPath($dom);
-                $excludeHtml = $this->excludeHtml;
-                if($excludeHtml){
-                    foreach ($excludeHtml as $exclude) {
-                        // $exclude = '//*[@data-exclude_html_desktop="1"]';
-                        $items = $xp->query($exclude);
-                        if(is_array($items) || is_object($items)){
-                            foreach ($items as $item) {
-                                if($item) $item->parentNode->removeChild($item);
-                            }
+                $xpath = new DOMXPath($dom);
+
+                foreach ($this->excludeHtml as $exclude) {
+                    if ($exclude === '') {
+                        continue;
+                    }
+                    $items = $xpath->query($exclude);
+                    if ($items === false) {
+                        continue;
+                    }
+                    foreach ($items as $item) {
+                        if ($item->parentNode !== null) {
+                            $item->parentNode->removeChild($item);
                         }
                     }
                 }
-                $newHtml =  $dom->saveHTML($dom->documentElement);
-                $newHtml = trim($newHtml, ' ');
-                return $newHtml ? $newHtml : $match[0];
+
+                $newHtml = $dom->saveHTML($dom->documentElement);
+                libxml_clear_errors();
+                libxml_use_internal_errors($previousUseErrors);
+
+                $newHtml = $newHtml !== false ? trim($newHtml, ' ') : '';
+
+                return $newHtml !== '' ? $newHtml : $match[0];
             },
-            (string) $html
+            $html
         );
 
-        return $content ? $content : $html;
+        return $content ?: $html;
     }
 
-    public function lazyScript($content) {
-
-        $script = <<<'javascript'
-            <script>
-                console.log('lazyScript')
-            </script>
-javascript;
-
-        /* $content = $this->addToTopHead($content, $script); */
-
-        return $content;
-    }
-
-    public function isTablet()
+    /**
+     * Check whether the request comes from a tablet.
+     *
+     * @return bool
+     */
+    public function isTablet(): bool
     {
-        $userAgent = $this->httpHeader->getHttpUserAgent();
-        return preg_match('/iPad|iPad.*Mobile/i', (string) $userAgent);        
+        return (bool)preg_match('/iPad/i', (string)$this->httpHeader->getHttpUserAgent());
     }
 
-    public function isNoJs()
+    /**
+     * Check whether the request comes from a performance testing bot.
+     *
+     * @return bool
+     */
+    public function isNoJs(): bool
     {
-        $userAgent = $this->httpHeader->getHttpUserAgent();
-        return preg_match('/Chrome-Lighthouse|PingdomPageSpeed|PingdomPageSpeed/i', (string) $userAgent);     
+        return (bool)preg_match(
+            '/Chrome-Lighthouse|PingdomPageSpeed/i',
+            (string)$this->httpHeader->getHttpUserAgent()
+        );
     }
 
-    public function isMobile()
+    /**
+     * Check whether the request comes from a mobile device.
+     *
+     * @return bool
+     */
+    public function isMobile(): bool
     {
-        $userAgent = $this->httpHeader->getHttpUserAgent();
-        $isMobile = \Zend_Http_UserAgent_Mobile::match($userAgent, $_SERVER);
+        return (bool)preg_match(
+            '/Mobile|Android|iPhone|iPod|Windows Phone|IEMobile|Opera Mini|Opera Mobi/i',
+            (string)$this->httpHeader->getHttpUserAgent()
+        );
     }
-
 }

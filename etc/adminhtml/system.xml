@@ -1,12 +1,12 @@
 <?xml version="1.0"?>
-<!-- /**
- * @Author: nguyen
- * @Date:   2020-02-12 14:01:01
- * @Last Modified by:   nguyen
- * @Last Modified time: 2020-02-15 18:55:34
- */ -->
-
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+<!--
+/**
+ * Copyright © Magepow. All rights reserved.
+ * See LICENSE for license details.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
     <system>
         <tab id="magepow" translate="label" sortOrder="102">
             <label>Magepow</label>
@@ -18,83 +18,104 @@
             <resource>Magepow_SpeedOptimizer::config</resource>
             <group id="general" translate="label" type="text" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>General</label>
-                <field id="enabled" translate="label comment" type="select" sortOrder="0"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                <field id="enabled" translate="label comment" type="select" sortOrder="0" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>Enabled</label>
-                    <comment>Enabled Module</comment>
+                    <comment>Enables the speed optimizer.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
-                <field id="loading_body" translate="label comment" type="select" sortOrder="10"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Preloading Body</label>
-                    <comment>Preloading body site </comment>
+                <field id="loading_body" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Preloading body</label>
+                    <comment>Shows a loading overlay until the page finishes loading.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
-                <field id="loading_body_placeholder" translate="label comment" type="image" sortOrder="15"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Loading Body placeholder :</label>
+                <field id="loading_body_placeholder" translate="label comment" type="image" sortOrder="15" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Loading body placeholder</label>
                     <comment>Allowed file types: jpg, jpeg, gif, png.</comment>
                     <backend_model>Magento\Config\Model\Config\Backend\Image</backend_model>
                     <upload_dir config="system/filesystem/media" scope_info="1">magepow/speedoptimizer</upload_dir>
                     <base_url type="media" scope_info="1">magepow/speedoptimizer</base_url>
                 </field>
-                <field id="loading_img" translate="label comment" type="select" sortOrder="20"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Preloading Images</label>
-                    <comment>Preloading Images </comment>
+                <field id="loading_img" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Preloading images</label>
+                    <comment>Preloads images before they enter the viewport.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
-                <field id="exclude_img" translate="label comment" type="text" sortOrder="22"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Exclude Image class</label>
-                    <comment>Exclude Images exist class(comma separated)</comment>
+                <field id="exclude_img" translate="label comment" type="text" sortOrder="22" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Excluded image classes</label>
+                    <comment>Images with these classes are not preloaded. Separate class names with commas.</comment>
                 </field>
-                <field id="loading_img_placeholder" translate="label comment" type="image" sortOrder="25"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Loading Image placeholder :</label>
+                <field id="loading_img_placeholder" translate="label comment" type="image" sortOrder="25" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Loading image placeholder</label>
                     <comment>Allowed file types: jpg, jpeg, gif, png.</comment>
                     <backend_model>Magento\Config\Model\Config\Backend\Image</backend_model>
                     <upload_dir config="system/filesystem/media" scope_info="1">magepow/speedoptimizer</upload_dir>
                     <base_url type="media" scope_info="1">magepow/speedoptimizer</base_url>
                 </field>
-                <field id="placeholder" translate="label comment" type="select" sortOrder="30"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Placeholder Images</label>
-                    <comment>Placeholder help keep layout original while loading</comment>
+                <field id="placeholder" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Placeholder images</label>
+                    <comment>Keeps the original layout while images are loading.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
-                <field id="regex_block" translate="label comment" type="textarea" sortOrder="40"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Regex Block Start Lazyload</label>
-                    <comment><![CDATA[Regex Block HMTL you want add lazyload example: <<i>!-- lazyload-start --<i>>]]></comment>
+                <field id="regex_block" translate="label comment" type="textarea" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Lazy load start marker</label>
+                    <comment>HTML marker where lazy loading starts. Everything above it loads normally.</comment>
                 </field>
-                <field id="exclude_html_desktop" translate="label comment" type="text" sortOrder="45"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Regex exclude HTML in desktop version</label>
-                    <comment>Regex exclude HTML in desktop version(comma separated)</comment>
+                <field id="exclude_html_desktop" translate="label comment" type="text" sortOrder="45" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Excluded HTML in desktop</label>
+                    <comment>XPath selectors of HTML removed from the desktop version. Separate selectors with commas.</comment>
                 </field>
-                <field id="exclude_html_tablet" translate="label comment" type="text" sortOrder="48"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Regex exclude HTML in Tablet version</label>
-                    <comment>Regex exclude html in Tablet version(comma separated)</comment>
+                <field id="exclude_html_tablet" translate="label comment" type="text" sortOrder="48" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Excluded HTML in tablet</label>
+                    <comment>XPath selectors of HTML removed from the tablet version. Separate selectors with commas.</comment>
                 </field>
-                <field id="exclude_html_mobile" translate="label comment" type="text" sortOrder="50"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Regex exclude HTML in mobile version</label>
-                    <comment>Regex exclude html in mobile version(comma separated)</comment>
+                <field id="exclude_html_mobile" translate="label comment" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Excluded HTML in mobile</label>
+                    <comment>XPath selectors of HTML removed from the mobile version. Separate selectors with commas.</comment>
                 </field>
-                <field id="minify_html" translate="label comment" type="select" sortOrder="60"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Minify Html</label>
-                    <comment>Minify Html</comment>
+                <field id="minify_html" translate="label comment" type="select" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Minify HTML</label>
+                    <comment>Removes unnecessary whitespace from the page HTML.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
-                <field id="minify_xmagento" translate="label comment" type="select" sortOrder="70"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Minify type="text/x-magento"</label>
-                    <comment>Minify script content type="text/x-magento"</comment>
+                <field id="minify_xmagento" translate="label comment" type="select" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Minify text/x-magento scripts</label>
+                    <comment>Minifies scripts with type text/x-magento, text/x-magento-template and x-magento-init.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
-                <field id="minify_js" translate="label comment" type="select" sortOrder="80"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Minify inline Javascript</label>
-                    <comment>Minify inline Javascript</comment>
+                <field id="minify_js" translate="label comment" type="select" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Minify inline JavaScript</label>
+                    <comment>Minifies JavaScript embedded in the page HTML.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
-<!--                 <field id="defer_js" translate="label comment" type="select" sortOrder="75"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Defer Javascript</label>
-                    <comment>Move JS code to the bottom of the page</comment>
+                <field id="body_includes" translate="label comment" type="textarea" sortOrder="90" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Scripts and style sheets</label>
+                    <comment>This content is added before the closing body tag.</comment>
+                </field>
+            </group>
+            <group id="cleanup" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Cleanup</label>
+                <field id="cron_enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
+                    <label>Scheduled cleanup</label>
+                    <comment>Runs the cleanup automatically by cron. The manual command is always available.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                </field> -->
-                <field id="body_includes" translate="label comment" type="textarea" sortOrder="80"  showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Scripts and Style Sheets</label>
-                    <comment>This will be included before body closing tag in page HTML.</comment>
+                </field>
+                <field id="cron_schedule" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
+                    <label>Cron schedule</label>
+                    <comment>How often the scheduled cleanup runs.</comment>
+                    <source_model>Magepow\SpeedOptimizer\Model\Config\Source\CronSchedule</source_model>
+                    <depends>
+                        <field id="cron_enabled">1</field>
+                    </depends>
+                </field>
+                <field id="tables" translate="label comment" type="textarea" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
+                    <label>Tables to truncate</label>
+                    <comment><![CDATA[Enter one table name per line. Comma separated values are also accepted. Lines starting with # are ignored. System tables and tables that do not exist are skipped.]]></comment>
+                    <frontend_model>Magepow\SpeedOptimizer\Block\Adminhtml\System\Config\Form\Field\TableList</frontend_model>
+                </field>
+                <field id="directories" translate="label comment" type="textarea" sortOrder="40" showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
+                    <label>Directories to clear</label>
+                    <comment><![CDATA[Enter one directory per line. Only directories inside var are accepted, for example var/log, var/report or var/session. Lines starting with # are ignored.]]></comment>
+                    <frontend_model>Magepow\SpeedOptimizer\Block\Adminhtml\System\Config\Form\Field\TableList</frontend_model>
                 </field>
             </group>
         </section>

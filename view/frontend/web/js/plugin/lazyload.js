@@ -156,14 +156,16 @@
                     image.style.backgroundImage = "url('" + src + "')";
                 }
                 /* Add by ALOTheme */
-                entry.target.classList.add('loaded');
+                image.classList.add('loaded');
                 /* End ddd by ALOTheme */
             });
         },
 
         destroy: function () {
             if (!this.settings) { return; }
-            this.observer.disconnect();
+            if (this.observer) {
+                this.observer.disconnect();
+            }
             this.settings = null;
         }
     };

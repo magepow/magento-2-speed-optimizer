@@ -1,3 +1,9 @@
+| Field | Value |
+| --- | --- |
+| Version | 2.1.0 |
+| Last updated | 2026-12-03 |
+| Owner | Magepow |
+
 [<img src="https://github.com/magepow/themeforest/blob/master/shopify/shopify_affiliate.jpg" >](https://shopify.pxf.io/VyL446)
 
 ## Magento 2 Speed Optimizer Extension
@@ -100,6 +106,43 @@ php bin/magento setup:static-content:deploy -f
 
 #### ✓ Install Package from ```copy paste``` package
 
+### Cleanup command and schedule
+
+The module provides the `magic:clean` CLI command, which truncates temporary
+and log tables and clears the configured runtime directories:
+
+```
+php bin/magento magic:clean
+```
+
+The cleanup is configured in the admin panel at
+`Stores > Configuration > Magepow > Speed Optimizer > Cleanup`:
+
+- **Tables to truncate** - enter one table name per line. The default list is
+  declared in `etc/config.xml` and includes `adminnotification_inbox`,
+  `admin_passwords`, `admin_user_session`, `captcha_log`, `customer_visitor`,
+  `customer_log`, `cron_schedule`, `report_event` and
+  `report_viewed_product_index`.
+- **Directories to clear** - enter one directory per line. Only directories
+  inside `var` are accepted. The default list is `var/log`, `var/report` and
+  `var/session`.
+- **Scheduled cleanup** - enables the cron job that runs the cleanup
+  automatically.
+- **Cron schedule** - selects the schedule: monthly on the first day at
+  3:00 AM (default), daily at 3:00 AM or weekly on Sunday at 3:00 AM.
+
+> Clearing `var/session` ends all active frontend and admin sessions, so run the
+> cleanup during a low-traffic window or remove that directory from the list.
+
+The manual command is always available, even when scheduled cleanup is
+disabled. Core system tables such as `core_config_data`, `store`, `admin_user`
+and `setup_module` are always skipped, and table names that do not exist in the
+database are reported and skipped.
+
+The scheduled cleanup runs as the `magepow_speedoptimizer_cleanup` cron job in
+the `default` group, so the standard Magento cron must be configured on the
+server. The job reuses the same cleanup service as the manual command and
+writes a summary to the Magento log.
 
 ### Page Speed Optimization FAQs
 

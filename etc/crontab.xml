@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Magepow. All rights reserved.
+ * See LICENSE for license details.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="magepow_speedoptimizer_cleanup"
+             instance="Magepow\SpeedOptimizer\Cron\Cleanup"
+             method="execute">
+            <schedule>0 3 1 * *</schedule>
+            <config_path>magepow_speedoptimizer/cleanup/cron_schedule</config_path>
+        </job>
+    </group>
+</config>

@@ -1,71 +1,109 @@
 <?php
 /**
- * @Author: nguyen
- * @Date:   2020-02-12 14:01:01
- * @Last Modified by:   nguyen
- * @Last Modified time: 2020-03-15 19:01:09
+ * Copyright © Magepow. All rights reserved.
+ * See LICENSE for license details.
  */
+declare(strict_types=1);
 
 namespace Magepow\SpeedOptimizer\Helper;
 
-class Data extends \Magento\Framework\App\Helper\AbstractHelper
+use Magento\Framework\App\Helper\AbstractHelper;
+use Magento\Framework\App\Helper\Context;
+use Magento\Framework\View\Page\Config as PageConfig;
+use Magento\Store\Model\ScopeInterface;
+
+/**
+ * Configuration and page helpers for the Speed Optimizer module.
+ */
+class Data extends AbstractHelper
 {
     /**
-     * @var string
+     * @var PageConfig
      */
-    protected $pageConfig;
+    private $pageConfig;
 
     /**
      * @var array
      */
-    protected $configModule;
+    private $configModule;
 
+    /**
+     * @param Context $context
+     * @param PageConfig $pageConfig
+     */
     public function __construct(
-        \Magento\Framework\App\Helper\Context $context,
-        \Magento\Framework\View\Page\Config $pageConfig
-    )
-    {
+        Context $context,
+        PageConfig $pageConfig
+    ) {
         parent::__construct($context);
-        $this->pageConfig   = $pageConfig;
-        $this->configModule = $this->getConfig(strtolower($this->_getModuleName()));
+        $this->pageConfig = $pageConfig;
+        $this->configModule = (array)$this->getConfig(strtolower((string)$this->_getModuleName()));
     }
 
-    public function getConfig($cfg='')
+    /**
+     * Retrieve a store configuration value or the scope configuration object.
+     *
+     * @param string $path
+     * @return mixed
+     */
+    public function getConfig(string $path = '')
     {
-        if($cfg) return $this->scopeConfig->getValue( $cfg, \Magento\Store\Model\ScopeInterface::SCOPE_STORE );
+        if ($path !== '') {
+            return $this->scopeConfig->getValue($path, ScopeInterface::SCOPE_STORE);
+        }
+
         return $this->scopeConfig;
     }
 
-    public function getConfigModule($cfg='', $value=null)
+    /**
+     * Retrieve a node from the current module configuration array.
+     *
+     * @param string $path
+     * @param mixed $default
+     * @return mixed
+     */
+    public function getConfigModule(string $path = '', $default = null)
     {
         $values = $this->configModule;
-        if( !$cfg ) return $values;
-        $config  = explode('/', (string) $cfg);
-        $end     = count($config) - 1;
-        foreach ($config as $key => $vl) {
-            if( isset($values[$vl]) ){
-                if( $key == $end ) {
-                    $value = $values[$vl];
-                }else {
-                    $values = $values[$vl];
-                }
-            } 
-
+        if ($path === '') {
+            return $values;
         }
-        return $value;
+
+        $segments = explode('/', $path);
+        $lastIndex = count($segments) - 1;
+        $result = $default;
+        foreach ($segments as $index => $segment) {
+            if (!is_array($values) || !isset($values[$segment])) {
+                return $default;
+            }
+            if ($index === $lastIndex) {
+                $result = $values[$segment];
+            } else {
+                $values = $values[$segment];
+            }
+        }
+
+        return $result;
     }
 
-    public function addBodyClass($class)
+    /**
+     * Add a CSS class to the page body.
+     *
+     * @param string $class
+     * @return void
+     */
+    public function addBodyClass(string $class): void
     {
         $this->pageConfig->addBodyClass($class);
     }
 
     /**
-     * @return string
+     * Retrieve the current page layout handle.
+     *
+     * @return string|null
      */
-    public function getPageLayout()
+    public function getPageLayout(): ?string
     {
         return $this->pageConfig->getPageLayout();
     }
-
 }
