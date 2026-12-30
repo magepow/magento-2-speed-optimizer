@@ -5,13 +5,11 @@
     "license": [
         "MIT"
     ],
-    "version": "2.1.0",
     "require": {
-        "php": ">=8.3",
         "magento/framework": "^103.0",
         "magento/module-config": "^101.0",
         "magento/module-store": "^101.1",
-        "magepow/core": "^1.0.0"
+        "magepow/core": "^1.1.2"
     },
     "authors": [
         {
