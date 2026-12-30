@@ -6,7 +6,7 @@ Overall, there are many ways to speed up your website. However, in some cases if
 
 #### Magento Cloud | Magepow
 
- [![magento cloud](https://github.com/magepow/magento2-SpeedOptimizer/blob/master/media/magento-hosting.jpg)](https://magepow.com/magento-cloud?ref=optimizespeed)
+ [![magento cloud](media/magento-hosting.jpg)](https://magepow.com/magento-cloud?ref=optimizespeed)
 
 You can find out more [here](https://magepow.com/magento-cloud?ref=optimizespeed)
 
@@ -78,14 +78,14 @@ Download the latest version at [Magento 2 Speed Optimization Extension](https://
 
 #### Speed Test On Gtmetrix.Com
 
- ![speedoptimizer-img](https://github.com/magepow/magento2-SpeedOptimizer/blob/master/media/speed_gtmetrix.png)
+ ![speedoptimizer-img](media/speed_gtmetrix.png)
 
 #### Speed Test On Google PageSpeed Insights
 
- ![speedoptimizer-img](https://github.com/magepow/magento2-SpeedOptimizer/blob/master/media/speed_google.jpg)
+ ![speedoptimizer-img](media/speed_google.jpg)
  
 ### Magento 2 Speed Optimization Service of Magepow
- [![ Magento Speed Optimization Service](https://github.com/magepow/magento2-speedoptimizer/blob/master/media/Magento_Speed_Optimization_Pro.png)](https://magepow.com/magento-speed-optimization-service.html)
+ [![ Magento Speed Optimization Service](media/Magento_Speed_Optimization_Pro.png)](https://magepow.com/magento-speed-optimization-service.html)
 ### How to install Magento 2 Speed Optimizer
 #### ✓ Install Magepow Speed Optimizer via composer (recommend)
 Run the following command in Magento 2 root folder:
